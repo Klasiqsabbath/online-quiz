@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin Login — Hotel Clinic</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="auth-wrapper">
+    <div class="auth-card">
+
+      <div class="auth-logo">
+        <div class="logo-icon">🔒</div>
+        <h1>Admin Portal</h1>
+        <p>Hotel Clinic Staff Access Only</p>
+      </div>
+
+      <!-- Step 1: Email + Password -->
+      <div id="admin-step1">
+        <div id="alert-admin" class="alert alert-danger hidden"></div>
+        <div class="form-group">
+          <label class="form-label" for="admin-email">Email Address <span class="req">*</span></label>
+          <input class="form-control" type="email" id="admin-email"
+                 placeholder="admin@hotelclinic.com" autocomplete="email" />
+          <div class="form-error" id="err-admin-email">Enter a valid email address.</div>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="admin-pass">Password <span class="req">*</span></label>
+          <input class="form-control" type="password" id="admin-pass"
+                 autocomplete="current-password" />
+          <div class="form-error" id="err-admin-pass">Password is required.</div>
+        </div>
+        <button class="btn btn-primary btn-block" onclick="adminLogin()">Continue</button>
+      </div>
+
+      <!-- Step 2: TOTP 2FA -->
+      <div id="admin-step2" class="hidden">
+        <p class="text-sm text-muted mb-2">Enter the 6-digit code from your authenticator app (e.g. Google Authenticator).</p>
+        <div id="alert-2fa" class="alert alert-danger hidden"></div>
+        <div class="otp-inputs" aria-label="2FA TOTP code">
+          <input class="otp-digit form-control" type="text" maxlength="1" inputmode="numeric" />
+          <input class="otp-digit form-control" type="text" maxlength="1" inputmode="numeric" />
+          <input class="otp-digit form-control" type="text" maxlength="1" inputmode="numeric" />
+          <input class="otp-digit form-control" type="text" maxlength="1" inputmode="numeric" />
+          <input class="otp-digit form-control" type="text" maxlength="1" inputmode="numeric" />
+          <input class="otp-digit form-control" type="text" maxlength="1" inputmode="numeric" />
+        </div>
+        <button class="btn btn-primary btn-block mt-2" onclick="verify2FA()">Sign In</button>
+        <p class="text-center text-sm mt-2">
+          <a href="#" onclick="back2Step1()">← Back</a>
+        </p>
+      </div>
+
+    </div>
+  </div>
+
+  <script>
+    /* OTP digit auto-advance */
+    document.querySelectorAll('.otp-digit').forEach((el, i, all) => {
+      el.addEventListener('input', () => { if (el.value && i < all.length - 1) all[i+1].focus(); });
+      el.addEventListener('keydown', e => { if (e.key === 'Backspace' && !el.value && i > 0) all[i-1].focus(); });
+    });
+
+    function showErr(id, v) { document.getElementById(id).classList.toggle('visible', v); }
+    function showAlert(id, msg) {
+      const el = document.getElementById(id);
+      el.textContent = msg; el.classList.remove('hidden');
+    }
+
+    function adminLogin() {
+      const email = document.getElementById('admin-email').value;
+      const pass  = document.getElementById('admin-pass').value;
+      let ok = true;
+      if (!email.includes('@'))  { showErr('err-admin-email', true); ok = false; } else showErr('err-admin-email', false);
+      if (!pass.trim())          { showErr('err-admin-pass',  true); ok = false; } else showErr('err-admin-pass',  false);
+      if (!ok) return;
+      // TODO: POST /api/admin/auth/login  { email, password }
+      document.getElementById('admin-step1').classList.add('hidden');
+      document.getElementById('admin-step2').classList.remove('hidden');
+    }
+
+    function verify2FA() {
+      const code = [...document.querySelectorAll('.otp-digit')].map(d => d.value).join('');
+      if (code.length < 6) { showAlert('alert-2fa', 'Please enter all 6 digits.'); return; }
+      // TODO: POST /api/admin/auth/2fa  { totpCode: code }  → session token
+      window.location.href = 'admin.html';
+    }
+
+    function back2Step1() {
+      document.getElementById('admin-step2').classList.add('hidden');
+      document.getElementById('admin-step1').classList.remove('hidden');
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin Dashboard — Hotel Clinic</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+
+  <!-- Navbar -->
+  <nav class="navbar" aria-label="Admin navigation">
+    <div class="brand">🏥 Hotel Clinic <span style="font-size:.75rem;opacity:.7;font-weight:400;margin-left:.5rem;">Admin</span></div>
+    <div class="flex items-center gap-2">
+      <span style="font-size:.85rem;color:rgba(255,255,255,.8);" id="staff-display-name">Dr. Admin User</span>
+      <button class="btn-nav" onclick="logout()">Sign Out</button>
+    </div>
+  </nav>
+
+  <div class="admin-layout">
+
+    <!-- Sidebar -->
+    <aside class="sidebar" role="navigation" aria-label="Admin sidebar">
+      <a class="sidebar-link active" href="#" onclick="showSection('bookings')">
+        <span class="sidebar-icon">📋</span> Today's Bookings
+      </a>
+      <a class="sidebar-link" href="#" onclick="showSection('queue')">
+        <span class="sidebar-icon">🔢</span> Queue Management
+      </a>
+      <a class="sidebar-link" href="#" onclick="showSection('reports')">
+        <span class="sidebar-icon">📊</span> Reports &amp; Export
+      </a>
+      <a class="sidebar-link" href="admin-login.html">
+        <span class="sidebar-icon">🔒</span> Logout
+      </a>
+    </aside>
+
+    <!-- Main content -->
+    <main class="admin-content" id="admin-main">
+
+      <!-- ── BOOKINGS SECTION ── -->
+      <section id="section-bookings">
+
+        <!-- Stat cards -->
+        <div class="stat-grid">
+          <div class="stat-card">
+            <div class="stat-num" id="stat-total">12</div>
+            <div class="stat-label">Total Today</div>
+          </div>
+          <div class="stat-card info">
+            <div class="stat-num" style="color:var(--color-info);" id="stat-waiting">7</div>
+            <div class="stat-label">Waiting</div>
+          </div>
+          <div class="stat-card accent">
+            <div class="stat-num" style="color:var(--color-accent);" id="stat-active">2</div>
+            <div class="stat-label">With Doctor</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-num" id="stat-done">3</div>
+            <div class="stat-label">Completed</div>
+          </div>
+          <div class="stat-card danger">
+            <div class="stat-num" style="color:var(--color-danger);" id="stat-noshow">0</div>
+            <div class="stat-label">No-show</div>
+          </div>
+        </div>
+
+        <h2 class="mb-2">Today's Confirmed Bookings — <span id="today-date"></span></h2>
+        <p class="text-sm text-muted mb-2">Only patients who completed payment appear here. In-progress or unpaid bookings are hidden until confirmed.</p>
+
+        <!-- Filter bar -->
+        <div class="filter-bar">
+          <label for="filter-status" class="text-sm" style="font-weight:600;">Filter:</label>
+          <select id="filter-status" onchange="applyFilter()">
+            <option value="">All Statuses</option>
+            <option value="waiting">Waiting</option>
+            <option value="with-doctor">With Doctor</option>
+            <option value="completed">Completed</option>
+            <option value="no-show">No-show</option>
+          </select>
+          <select id="filter-doctor" onchange="applyFilter()" style="min-width:160px;">
+            <option value="">All Doctors</option>
+            <!-- Populated by JS based on role -->
+          </select>
+          <input type="search" id="filter-search" placeholder="Search patient…" oninput="applyFilter()" />
+        </div>
+
+        <!-- Error state -->
+        <div id="booking-error" class="alert alert-danger hidden">Failed to load bookings. <a href="#" onclick="loadBookings()">Retry</a></div>
+        <!-- Empty state -->
+        <div id="booking-empty" class="alert alert-info hidden">No bookings scheduled for today.</div>
+
+        <div class="table-wrapper">
+          <table aria-label="Today's bookings">
+            <thead>
+              <tr>
+                <th>Queue</th>
+                <th>Patient</th>
+                <th>Phone</th>
+                <th>NHIS</th>
+                <th>Symptoms</th>
+                <th>Payment</th>
+                <th>Status</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="bookings-tbody">
+              <!-- Populated by JS -->
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- ── QUEUE MANAGEMENT SECTION ── -->
+      <section id="section-queue" class="hidden">
+        <h2 class="mb-2">Queue Management</h2>
+        <div class="alert alert-info">Select a booking from Today's Bookings and use the action buttons to update status, add notes, or reschedule.</div>
+      </section>
+
+      <!-- ── REPORTS SECTION ── -->
+      <section id="section-reports" class="hidden">
+        <h2 class="mb-2">Reports &amp; Export</h2>
+        <div class="card" style="max-width:480px;">
+          <div class="form-group">
+            <label class="form-label" for="rpt-date">Select Date</label>
+            <input class="form-control" type="date" id="rpt-date" />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Export Format</label>
+            <div class="flex gap-2">
+              <label class="checkbox-item"><input type="radio" name="rpt-fmt" value="csv" checked /> CSV</label>
+              <label class="checkbox-item"><input type="radio" name="rpt-fmt" value="pdf" /> PDF</label>
+            </div>
+          </div>
+          <div id="rpt-error" class="alert alert-danger hidden"></div>
+          <button class="btn btn-primary" onclick="exportReport()">⬇ Export Report</button>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- ── BOOKING DETAIL MODAL ── -->
+  <div class="modal-overlay" id="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 id="modal-title">Booking Details</h3>
+        <button class="modal-close" onclick="closeModal()" aria-label="Close">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="flex gap-2 mb-2">
+          <div><strong>Queue:</strong> <span id="m-queue"></span></div>
+          <div><strong>Doctor:</strong> <span id="m-doctor"></span></div>
+          <div><strong>Time:</strong> <span id="m-time"></span></div>
+        </div>
+        <div class="phi-section">
+          <div class="phi-row"><span class="phi-label">Patient Name:</span><span class="phi-value" id="m-name"></span></div>
+          <div class="phi-row"><span class="phi-label">Age / Gender:</span><span class="phi-value" id="m-age-gender"></span></div>
+          <div class="phi-row"><span class="phi-label">Symptoms:</span><span class="phi-value" id="m-symptoms"></span></div>
+          <div class="phi-row"><span class="phi-label">Allergies:</span><span class="phi-value" id="m-allergies"></span></div>
+          <div class="phi-row"><span class="phi-label">Medications:</span><span class="phi-value" id="m-meds"></span></div>
+          <div class="phi-row"><span class="phi-label">Emergency Contact:</span><span class="phi-value" id="m-emergency"></span></div>
+        </div>
+        <div class="form-group mt-2">
+          <label class="form-label" for="m-notes">Doctor Notes <span class="text-muted text-sm" id="notes-count">(0/2000)</span></label>
+          <textarea class="form-control" id="m-notes" rows="3" maxlength="2000"
+                    placeholder="Add clinical notes here…"
+                    oninput="updateNotesCount()"></textarea>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-outline btn-sm" onclick="updateStatus('waiting')">⏳ Waiting</button>
+        <button class="btn btn-primary btn-sm" onclick="updateStatus('with-doctor')">📋 Call Patient</button>
+        <button class="btn btn-sm" style="background:#2e7d32;color:#fff;" onclick="updateStatus('completed')">✅ Completed</button>
+        <button class="btn btn-danger btn-sm" onclick="updateStatus('no-show')">❌ No-show</button>
+        <button class="btn btn-accent btn-sm" onclick="saveNotes()">💾 Save Notes</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+  <script>
+    /* ── Session: read stored role and name ── */
+    const staffSession = JSON.parse(localStorage.getItem('hcb_staff') || '{}');
+    const staffRole    = staffSession.role  || 'clinic_admin'; // 'doctor' | 'clinic_staff' | 'clinic_admin'
+    const staffName    = staffSession.name  || 'Admin User';
+    const staffDoctor  = staffSession.doctorName || null; // set when role === 'doctor'
+
+    document.getElementById('staff-display-name').textContent =
+      (staffRole === 'doctor' ? 'Dr. ' : '') + staffName;
+
+    /* ── Demo data (confirmed bookings only — pending/unpaid never shown to admin) ── */
+    let bookings = [
+      { id:1, queue:'#1', name:'Kofi Mensah',    phone:'+233201234567', nhis:'GH-042-123456', symptoms:'Persistent headache and fever', payment:'paid',   status:'completed',   doctor:'Dr. Mensah', time:'08:30' },
+      { id:2, queue:'#2', name:'Abena Osei',     phone:'+233241234567', nhis:'GH-011-654321', symptoms:'Cough and sore throat',         payment:'paid',   status:'with-doctor', doctor:'Dr. Mensah', time:'09:00' },
+      { id:3, queue:'#3', name:'Yaw Boateng',    phone:'+233271234567', nhis:'GH-007-789012', symptoms:'Abdominal pain and nausea',     payment:'paid',   status:'waiting',     doctor:'Dr. Asante', time:'09:30' },
+      { id:4, queue:'#4', name:'Ama Darko',      phone:'+233551234567', nhis:'GH-033-345678', symptoms:'Dizziness and fatigue',         payment:'paid',   status:'waiting',     doctor:'Dr. Asante', time:'10:00' },
+    ];
+
+    /* ── Populate doctor filter ── */
+    const doctorNames = [...new Set(bookings.map(b => b.doctor))];
+    const doctorSelect = document.getElementById('filter-doctor');
+
+    if (staffRole === 'doctor' && staffDoctor) {
+      // Doctor sees only their own patients — lock the filter
+      const opt = document.createElement('option');
+      opt.value = staffDoctor; opt.textContent = staffDoctor; opt.selected = true;
+      doctorSelect.appendChild(opt);
+      doctorSelect.disabled = true;
+      doctorSelect.title = 'Showing only your patients';
+    } else {
+      // Admin/staff see all doctors
+      doctorNames.forEach(d => {
+        const opt = document.createElement('option');
+        opt.value = d; opt.textContent = d;
+        doctorSelect.appendChild(opt);
+      });
+    }
+
+    let currentBookingId = null;
+
+    /* ── Update stat cards ── */
+    function updateStats(data) {
+      document.getElementById('stat-total').textContent   = data.length;
+      document.getElementById('stat-waiting').textContent = data.filter(b => b.status === 'waiting').length;
+      document.getElementById('stat-active').textContent  = data.filter(b => b.status === 'with-doctor').length;
+      document.getElementById('stat-done').textContent    = data.filter(b => b.status === 'completed').length;
+      document.getElementById('stat-noshow').textContent  = data.filter(b => b.status === 'no-show').length;
+    }
+
+    /* ── Render table ── */
+    function renderBookings(data) {
+      const tbody = document.getElementById('bookings-tbody');
+      updateStats(data);
+      if (!data.length) {
+        tbody.innerHTML = '';
+        document.getElementById('booking-empty').classList.remove('hidden');
+        return;
+      }
+      document.getElementById('booking-empty').classList.add('hidden');
+
+      const statusMap = {
+        'waiting':     '<span class="status-badge badge-waiting">Waiting</span>',
+        'with-doctor': '<span class="status-badge badge-with-doctor">With Doctor</span>',
+        'completed':   '<span class="status-badge badge-completed">Completed</span>',
+        'no-show':     '<span class="status-badge badge-no-show">No-show</span>',
+      };
+      const payMap = {
+        'paid': '<span class="status-badge badge-confirmed">Paid</span>',
+      };
+      tbody.innerHTML = data.map(b => `
+        <tr data-id="${b.id}">
+          <td>${b.queue}</td>
+          <td>${b.name}</td>
+          <td>${b.phone}</td>
+          <td>****${b.nhis.slice(-4)}</td>
+          <td style="max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${b.symptoms}">${b.symptoms.substring(0,100)}</td>
+          <td>${payMap[b.payment] || b.payment}</td>
+          <td>${statusMap[b.status] || b.status}</td>
+          <td>
+            <div class="action-btns">
+              <button class="btn btn-ghost btn-sm" onclick="openModal(${b.id})" aria-label="View details">🔍 View</button>
+            </div>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    async function loadBookings() {
+      document.getElementById('booking-error').classList.add('hidden');
+      const today = new Date().toISOString().split('T')[0];
+
+      try {
+        const data = await apiFetch(`/admin/bookings?date=${today}`);
+        if (data && data.bookings) {
+          bookings = data.bookings.map(b => ({
+            id: b.id,
+            queue: b.queueToken ? `#${b.queueToken}` : '—',
+            name: b.patientName,
+            phone: b.phone,
+            nhis: b.nhisMasked || '****XXXX',
+            symptoms: b.symptomsSummary || '',
+            payment: 'paid',
+            status: b.appointmentStatus,
+            doctor: b.doctorName,
+            time: b.slotTime,
+          }));
+          if (data.stats) {
+            document.getElementById('stat-total').textContent   = data.stats.total;
+            document.getElementById('stat-waiting').textContent = data.stats.waiting;
+            document.getElementById('stat-active').textContent  = data.stats.withDoctor;
+            document.getElementById('stat-done').textContent    = data.stats.completed;
+            document.getElementById('stat-noshow').textContent  = data.stats.noShow;
+          }
+        }
+      } catch (_err) {
+        document.getElementById('booking-error').classList.remove('hidden');
+      }
+
+      const doctorFilter = staffRole === 'doctor' && staffDoctor ? staffDoctor : '';
+      if (doctorFilter) document.getElementById('filter-doctor').value = doctorFilter;
+      applyFilter();
+    }
+
+    function applyFilter() {
+      const status = document.getElementById('filter-status').value;
+      const doctor = document.getElementById('filter-doctor').value;
+      const q      = document.getElementById('filter-search').value.toLowerCase();
+      renderBookings(bookings.filter(b =>
+        (!status || b.status === status) &&
+        (!doctor || b.doctor === doctor) &&
+        (!q || b.name.toLowerCase().includes(q) || b.phone.includes(q))
+      ));
+    }
+
+    /* ── Modal ── */
+    async function openModal(id) {
+      const b = bookings.find(x => x.id === id);
+      if (!b) return;
+      currentBookingId = id;
+
+      document.getElementById('m-queue').textContent      = b.queue;
+      document.getElementById('m-doctor').textContent     = b.doctor;
+      document.getElementById('m-time').textContent       = b.time;
+      document.getElementById('m-name').textContent       = b.name;
+      document.getElementById('m-age-gender').textContent = '—';
+      document.getElementById('m-symptoms').textContent   = b.symptoms;
+      document.getElementById('m-allergies').textContent  = '—';
+      document.getElementById('m-meds').textContent       = '—';
+      document.getElementById('m-emergency').textContent  = '—';
+      document.getElementById('m-notes').value            = '';
+      document.getElementById('modal-overlay').classList.add('open');
+
+      try {
+        const detail = await apiFetch(`/admin/bookings/${id}`);
+        if (detail && detail.medicalInfo) {
+          document.getElementById('m-age-gender').textContent =
+            `${detail.medicalInfo.age} / ${detail.medicalInfo.gender}`;
+          document.getElementById('m-symptoms').textContent   = detail.medicalInfo.symptoms || b.symptoms;
+          document.getElementById('m-allergies').textContent  = detail.medicalInfo.allergies || 'None reported';
+          document.getElementById('m-meds').textContent       = detail.medicalInfo.medications || 'None reported';
+          document.getElementById('m-emergency').textContent  = detail.medicalInfo.emergencyContact || '—';
+        }
+      } catch (_err) {
+        closeModal();
+        alert('Booking not found or not yet confirmed.');
+      }
+    }
+
+    function closeModal() { document.getElementById('modal-overlay').classList.remove('open'); }
+
+    document.getElementById('modal-overlay').addEventListener('click', e => {
+      if (e.target === document.getElementById('modal-overlay')) closeModal();
+    });
+
+    function updateStatus(status) {
+      const b = bookings.find(x => x.id === currentBookingId);
+      if (b) { b.status = status; applyFilter(); }
+      closeModal();
+      // TODO: PATCH /api/admin/bookings/:id/status  { status }
+    }
+
+    function saveNotes() {
+      const notes = document.getElementById('m-notes').value;
+      // TODO: PATCH /api/admin/bookings/:id/notes  { notes }
+      closeModal();
+    }
+
+    function updateNotesCount() {
+      const len = document.getElementById('m-notes').value.length;
+      document.getElementById('notes-count').textContent = `(${len}/2000)`;
+    }
+
+    /* ── Sections ── */
+    function showSection(name) {
+      ['bookings','queue','reports'].forEach(s =>
+        document.getElementById(`section-${s}`).classList.toggle('hidden', s !== name)
+      );
+      document.querySelectorAll('.sidebar-link').forEach(l => l.classList.remove('active'));
+      event.currentTarget.classList.add('active');
+    }
+
+    /* ── Report export ── */
+    function exportReport() {
+      const date = document.getElementById('rpt-date').value;
+      const fmt  = document.querySelector('input[name="rpt-fmt"]:checked').value;
+      if (!date) { showRptError('Please select a date.'); return; }
+      const today = new Date().toISOString().split('T')[0];
+      if (date > today) { showRptError('Exports are only available for past or current dates.'); return; }
+      document.getElementById('rpt-error').classList.add('hidden');
+      // TODO: GET /api/admin/reports?date=&format=  → file download
+      alert(`Exporting ${fmt.toUpperCase()} report for ${date}…`);
+    }
+    function showRptError(msg) {
+      const el = document.getElementById('rpt-error');
+      el.textContent = msg; el.classList.remove('hidden');
+    }
+
+    /* ── Init ── */
+    document.getElementById('today-date').textContent = new Date().toDateString();
+    document.getElementById('rpt-date').max = new Date().toISOString().split('T')[0];
+    loadBookings();
+
+    function logout() {
+      localStorage.removeItem('hcb_staff');
+      clearToken();
+      window.location.href = 'index.html';
+    }
+  </script>
+</body>
+</html>

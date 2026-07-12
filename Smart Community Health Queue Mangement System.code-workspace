@@ -1,0 +1,14 @@
+{
+	"folders": [
+		{
+			"path": "."
+		},
+		{
+			"path": "../newbookin"
+		}
+	],
+	"settings": {
+		"liveServer.settings.multiRootWorkspaceName": "Smart Community Health Queue Mangement System",
+		"liveServer.settings.port": 5501
+	}
+}

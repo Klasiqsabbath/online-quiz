@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Hotel Clinic — Sign In / Register</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="auth-wrapper">
+    <div class="auth-card">
+
+      <!-- Logo -->
+      <div class="auth-logo">
+        <div class="logo-icon">🏥</div>
+        <h1>Hotel Clinic Booking</h1>
+        <p>Serving hotel guests &amp; the community</p>
+      </div>
+
+      <!-- Tabs -->
+      <div class="auth-tabs" role="tablist">
+        <button class="auth-tab active" id="tab-login"    role="tab" onclick="showTab('login')">Patient Sign In</button>
+        <button class="auth-tab"        id="tab-register" role="tab" onclick="showTab('register')">Register</button>
+        <button class="auth-tab"        id="tab-staff"    role="tab" onclick="showTab('staff')">Doctor / Admin</button>
+      </div>
+
+      <!-- ── PATIENT LOGIN PANEL ── -->
+      <div id="panel-login">
+
+        <!-- Step 1: Phone -->
+        <div id="login-step1">
+          <div id="alert-login" class="alert alert-danger hidden"></div>
+          <div class="form-group">
+            <label class="form-label" for="login-phone">Phone Number <span class="req">*</span></label>
+            <input class="form-control" type="tel" id="login-phone"
+                   placeholder="+233XXXXXXXXX" maxlength="13" autocomplete="tel" />
+            <div class="form-hint">Enter the phone number you registered with.</div>
+            <div class="form-error" id="err-login-phone">Please enter a valid phone number.</div>
+          </div>
+          <button class="btn btn-primary btn-block" onclick="sendOtp()">Send OTP</button>
+          <p class="text-center text-sm mt-2 text-muted">Don't have an account?
+            <a href="#" onclick="showTab('register')">Register here</a>
+          </p>
+        </div>
+
+        <!-- Step 2: OTP -->
+        <div id="login-step2" class="hidden">
+          <p class="text-sm text-muted mb-2">Enter the 6-digit code sent to <strong id="otp-phone-display"></strong></p>
+          <div id="alert-otp" class="alert alert-danger hidden"></div>
+          <div class="otp-inputs" aria-label="One-time password input">
+            <input class="otp-digit form-control" type="text" maxlength="1" inputmode="numeric" />
+            <input class="otp-digit form-control" type="text" maxlength="1" inputmode="numeric" />
+            <input class="otp-digit form-control" type="text" maxlength="1" inputmode="numeric" />
+            <input class="otp-digit form-control" type="text" maxlength="1" inputmode="numeric" />
+            <input class="otp-digit form-control" type="text" maxlength="1" inputmode="numeric" />
+            <input class="otp-digit form-control" type="text" maxlength="1" inputmode="numeric" />
+          </div>
+          <button class="btn btn-primary btn-block" onclick="verifyOtp()">Verify OTP</button>
+          <p class="text-center text-sm mt-2 text-muted">
+            Didn't receive it? <a href="#" id="resend-link" onclick="sendOtp()">Resend OTP</a>
+            <span id="resend-timer"></span>
+          </p>
+          <p class="text-center text-sm mt-1">
+            <a href="#" onclick="goBackToPhone()">← Change number</a>
+          </p>
+        </div>
+      </div>
+
+      <!-- ── REGISTER PANEL ── -->
+      <div id="panel-register" class="hidden">
+        <div id="alert-register" class="alert alert-danger hidden"></div>
+        <div class="form-group">
+          <label class="form-label" for="reg-name">Full Name <span class="req">*</span></label>
+          <input class="form-control" type="text" id="reg-name"
+                 placeholder="e.g. Ama Asante" maxlength="100" autocomplete="name" />
+          <div class="form-error" id="err-reg-name">Full name is required (1–100 characters).</div>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="reg-phone">Phone Number <span class="req">*</span></label>
+          <input class="form-control" type="tel" id="reg-phone"
+                 placeholder="+233XXXXXXXXX" maxlength="13" autocomplete="tel" />
+          <div class="form-error" id="err-reg-phone">Enter a valid E.164 phone number (10–13 digits).</div>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="reg-nhis">NHIS Membership Number <span class="req">*</span></label>
+          <input class="form-control" type="text" id="reg-nhis"
+                 placeholder="GH-123-456789" maxlength="13" />
+          <div class="form-hint">Format: GH-NNN-NNNNNN (e.g. GH-042-123456)</div>
+          <div class="form-error" id="err-reg-nhis">Must match format GH-NNN-NNNNNN.</div>
+        </div>
+        <button class="btn btn-primary btn-block" onclick="register()">Create Account</button>
+        <p class="text-center text-sm mt-2 text-muted">Already have an account?
+          <a href="#" onclick="showTab('login')">Sign in</a>
+        </p>
+      </div>
+
+      <!-- ── DOCTOR / ADMIN LOGIN PANEL ── -->
+      <div id="panel-staff" class="hidden">
+
+        <!-- Step 1: Email + Password -->
+        <div id="staff-step1">
+          <div class="alert alert-info" style="margin-bottom:1rem;font-size:.85rem;">
+            👨‍⚕️ For clinic doctors and admin staff only.
+          </div>
+          <div id="alert-staff" class="alert alert-danger hidden"></div>
+          <div class="form-group">
+            <label class="form-label" for="staff-email">Email Address <span class="req">*</span></label>
+            <input class="form-control" type="email" id="staff-email"
+                   placeholder="doctor@hotelclinic.com" autocomplete="email" />
+            <div class="form-error" id="err-staff-email">Enter a valid email address.</div>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="staff-pass">Password <span class="req">*</span></label>
+            <div style="position:relative;">
+              <input class="form-control" type="password" id="staff-pass"
+                     autocomplete="current-password" style="padding-right:2.8rem;" />
+              <button type="button"
+                      style="position:absolute;right:.6rem;top:50%;transform:translateY(-50%);background:none;border:none;cursor:pointer;font-size:1.1rem;color:#666;"
+                      onclick="togglePassVis('staff-pass', this)" aria-label="Toggle password visibility">👁</button>
+            </div>
+            <div class="form-error" id="err-staff-pass">Password is required.</div>
+          </div>
+          <button class="btn btn-primary btn-block" onclick="staffLogin()">Continue</button>
+        </div>
+
+        <!-- Step 2: TOTP 2FA -->
+        <div id="staff-step2" class="hidden">
+          <p class="text-sm text-muted mb-1">
+            <strong id="staff-name-display">Doctor</strong>, enter the 6-digit code from your authenticator app.
+          </p>
+          <div id="alert-staff-2fa" class="alert alert-danger hidden"></div>
+          <div class="otp-inputs" aria-label="2FA authenticator code">
+            <input class="staff-otp-digit form-control" type="text" maxlength="1" inputmode="numeric" />
+            <input class="staff-otp-digit form-control" type="text" maxlength="1" inputmode="numeric" />
+            <input class="staff-otp-digit form-control" type="text" maxlength="1" inputmode="numeric" />
+            <input class="staff-otp-digit form-control" type="text" maxlength="1" inputmode="numeric" />
+            <input class="staff-otp-digit form-control" type="text" maxlength="1" inputmode="numeric" />
+            <input class="staff-otp-digit form-control" type="text" maxlength="1" inputmode="numeric" />
+          </div>
+          <button class="btn btn-primary btn-block mt-2" onclick="staffVerify2FA()">Sign In to Dashboard</button>
+          <p class="text-center text-sm mt-2">
+            <a href="#" onclick="staffBack()">← Back</a>
+          </p>
+        </div>
+
+      </div><!-- /#panel-staff -->
+
+    </div><!-- /.auth-card -->
+  </div><!-- /.auth-wrapper -->
+
+  <script src="app.js"></script>
+  <script>
+    /* ── Tab switching ── */
+    function showTab(tab) {
+      ['login', 'register', 'staff'].forEach(t => {
+        document.getElementById(`panel-${t}`).classList.toggle('hidden', t !== tab);
+        document.getElementById(`tab-${t}`).classList.toggle('active', t === tab);
+      });
+    }
+
+    /* ── OTP digit navigation (patient OTP) ── */
+    document.querySelectorAll('.otp-digit').forEach((el, i, all) => {
+      el.addEventListener('input', () => { if (el.value && i < all.length - 1) all[i + 1].focus(); });
+      el.addEventListener('keydown', e => { if (e.key === 'Backspace' && !el.value && i > 0) all[i - 1].focus(); });
+    });
+
+    /* ── OTP digit navigation (staff 2FA) ── */
+    document.querySelectorAll('.staff-otp-digit').forEach((el, i, all) => {
+      el.addEventListener('input', () => { if (el.value && i < all.length - 1) all[i + 1].focus(); });
+      el.addEventListener('keydown', e => { if (e.key === 'Backspace' && !el.value && i > 0) all[i - 1].focus(); });
+    });
+
+    /* ── Helpers ── */
+    function validatePhone(val) { return /^\+?[0-9]{10,13}$/.test(val.trim()); }
+    function validateNHIS(val)  { return /^GH-\d{3}-\d{6}$/.test(val.trim()); }
+
+    function showError(id, show) { document.getElementById(id).classList.toggle('visible', show); }
+    function showAlert(id, msg, type = 'danger') {
+      const el = document.getElementById(id);
+      el.className = `alert alert-${type}`;
+      el.textContent = msg;
+      el.classList.remove('hidden');
+    }
+    function hideAlert(id) { document.getElementById(id).classList.add('hidden'); }
+
+    function togglePassVis(inputId, btn) {
+      const inp = document.getElementById(inputId);
+      const show = inp.type === 'password';
+      inp.type = show ? 'text' : 'password';
+      btn.textContent = show ? '🙈' : '👁';
+    }
+
+    /* ── Patient: Send OTP ── */
+    function sendOtp() {
+      const phone = document.getElementById('login-phone').value;
+      if (!validatePhone(phone)) { showError('err-login-phone', true); return; }
+      showError('err-login-phone', false);
+      document.getElementById('otp-phone-display').textContent = phone;
+      document.getElementById('login-step1').classList.add('hidden');
+      document.getElementById('login-step2').classList.remove('hidden');
+      startResendTimer();
+      // TODO: POST /api/auth/otp/send  { phone }
+    }
+
+    function goBackToPhone() {
+      document.getElementById('login-step2').classList.add('hidden');
+      document.getElementById('login-step1').classList.remove('hidden');
+    }
+
+    /* ── Patient: Verify OTP → patient dashboard ── */
+    function verifyOtp() {
+      const digits = [...document.querySelectorAll('.otp-digit')].map(d => d.value).join('');
+      if (digits.length < 6) { showAlert('alert-otp', 'Please enter all 6 digits.'); return; }
+      // TODO: POST /api/auth/otp/verify  { phone, otp: digits }  → JWT → setToken(jwt)
+      window.location.href = 'dashboard.html';
+    }
+
+    /* ── Register ── */
+    function register() {
+      let ok = true;
+      const name  = document.getElementById('reg-name').value;
+      const phone = document.getElementById('reg-phone').value;
+      const nhis  = document.getElementById('reg-nhis').value;
+      if (!name.trim() || name.length > 100) { showError('err-reg-name', true);  ok = false; } else showError('err-reg-name', false);
+      if (!validatePhone(phone))              { showError('err-reg-phone', true); ok = false; } else showError('err-reg-phone', false);
+      if (!validateNHIS(nhis))               { showError('err-reg-nhis', true);  ok = false; } else showError('err-reg-nhis', false);
+      if (!ok) return;
+      // TODO: POST /api/auth/register  { fullName, phone, nhisNumber }
+      showAlert('alert-register', 'Account created! You can now sign in.', 'success');
+      setTimeout(() => showTab('login'), 1800);
+    }
+
+    /* ── Doctor / Admin: Step 1 — email + password ── */
+    function staffLogin() {
+      const email = document.getElementById('staff-email').value.trim();
+      const pass  = document.getElementById('staff-pass').value;
+      let ok = true;
+      if (!email.includes('@')) { showError('err-staff-email', true); ok = false; } else showError('err-staff-email', false);
+      if (!pass.trim())         { showError('err-staff-pass',  true); ok = false; } else showError('err-staff-pass',  false);
+      if (!ok) return;
+      hideAlert('alert-staff');
+      // TODO: POST /api/admin/auth/login  { email, password }
+      // On success response includes { name, role } — show name in step 2
+      document.getElementById('staff-name-display').textContent = email.split('@')[0]; // placeholder until real API
+      document.getElementById('staff-step1').classList.add('hidden');
+      document.getElementById('staff-step2').classList.remove('hidden');
+      document.querySelector('.staff-otp-digit').focus();
+    }
+
+    /* ── Doctor / Admin: Step 2 — TOTP → admin dashboard ── */
+    function staffVerify2FA() {
+      const code = [...document.querySelectorAll('.staff-otp-digit')].map(d => d.value).join('');
+      if (code.length < 6) { showAlert('alert-staff-2fa', 'Please enter all 6 digits.'); return; }
+      hideAlert('alert-staff-2fa');
+      // TODO: POST /api/admin/auth/2fa  { totpCode: code }  → { token, role, name, doctorName? }
+      // On real API response:
+      //   localStorage.setItem('hcb_staff', JSON.stringify({ role, name, doctorName }));
+      //   setToken(token);
+      // Simulate a doctor session for now:
+      const email = document.getElementById('staff-email').value;
+      localStorage.setItem('hcb_staff', JSON.stringify({
+        role: 'doctor',
+        name: email.split('@')[0],
+        doctorName: 'Dr. Mensah'  // will come from real API response
+      }));
+      window.location.href = 'admin.html';
+    }
+
+    function staffBack() {
+      document.getElementById('staff-step2').classList.add('hidden');
+      document.getElementById('staff-step1').classList.remove('hidden');
+      [...document.querySelectorAll('.staff-otp-digit')].forEach(d => d.value = '');
+    }
+
+    /* ── Resend timer ── */
+    function startResendTimer() {
+      let sec = 60;
+      const link  = document.getElementById('resend-link');
+      const timer = document.getElementById('resend-timer');
+      link.style.pointerEvents = 'none'; link.style.opacity = '.5';
+      const iv = setInterval(() => {
+        timer.textContent = ` (${--sec}s)`;
+        if (sec <= 0) {
+          clearInterval(iv);
+          link.style.pointerEvents = ''; link.style.opacity = '';
+          timer.textContent = '';
+        }
+      }, 1000);
+    }
+  </script>
+</body>
+</html>

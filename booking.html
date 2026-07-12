@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Book an Appointment — Hotel Clinic</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+
+  <!-- Offline banner -->
+  <div class="offline-banner" id="offline-banner">⚠️ You are offline. Some features may be unavailable.</div>
+
+  <!-- Navbar -->
+  <nav class="navbar" aria-label="Main navigation">
+    <div class="brand">🏥 Hotel Clinic</div>
+    <nav>
+      <a href="dashboard.html">My Dashboard</a>
+      <button class="btn-nav" onclick="logout()">Sign Out</button>
+    </nav>
+  </nav>
+
+  <div class="container" style="padding-top:1.5rem; padding-bottom:2rem; max-width:760px;">
+
+    <h1 class="mb-2">Book an Appointment</h1>
+
+    <!-- Step indicator -->
+    <div class="steps" aria-label="Booking steps">
+      <div class="step active" id="stp-1">
+        <div class="step-circle">1</div>
+        <div class="step-label">Doctor &amp; Slot</div>
+      </div>
+      <div class="step" id="stp-2">
+        <div class="step-circle">2</div>
+        <div class="step-label">Medical Info</div>
+      </div>
+      <div class="step" id="stp-3">
+        <div class="step-circle">3</div>
+        <div class="step-label">Payment</div>
+      </div>
+      <div class="step" id="stp-4">
+        <div class="step-circle">4</div>
+        <div class="step-label">Confirmed</div>
+      </div>
+    </div>
+
+    <!-- ── STEP 1: Doctor & Slot ── -->
+    <div id="step1">
+      <div class="card mb-2">
+        <div class="card-title">Choose a Doctor</div>
+        <div class="doctor-grid" id="doctor-list">
+          <!-- Populated by JS / API -->
+          <div class="doctor-card" onclick="selectDoctor(this, 1)">
+            <div class="doctor-avatar">DM</div>
+            <div class="doctor-name">Dr. Daniel Mensah</div>
+            <div class="doctor-spec">General Practitioner</div>
+          </div>
+          <div class="doctor-card" onclick="selectDoctor(this, 2)">
+            <div class="doctor-avatar">EA</div>
+            <div class="doctor-name">Dr. Esi Asante</div>
+            <div class="doctor-spec">Internal Medicine</div>
+          </div>
+          <div class="doctor-card" onclick="selectDoctor(this, 3)">
+            <div class="doctor-avatar">KO</div>
+            <div class="doctor-name">Dr. Kwame Ofori</div>
+            <div class="doctor-spec">Family Medicine</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card mb-2" id="slot-section" style="display:none;">
+        <div class="card-title">Available Slots <span id="slot-doctor-name" style="color:var(--color-muted);font-weight:400;"></span></div>
+        <div id="slot-date-tabs" class="flex gap-1 mb-2" style="flex-wrap:wrap;"></div>
+        <div class="slot-grid" id="slot-grid"></div>
+        <p id="no-slots" class="text-muted text-sm mt-2 hidden">No available slots in the next 14 days for this doctor.</p>
+      </div>
+
+      <div class="flex" style="justify-content:flex-end;">
+        <button class="btn btn-primary" id="btn-next-1" disabled onclick="goStep(2)">Continue →</button>
+      </div>
+    </div>
+
+    <!-- ── STEP 2: Medical Info ── -->
+    <div id="step2" class="hidden">
+      <div class="card">
+        <div class="card-title">Medical Information</div>
+        <div id="alert-medical" class="alert alert-danger hidden"></div>
+
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:0 1rem;">
+          <div class="form-group">
+            <label class="form-label" for="med-age">Age <span class="req">*</span></label>
+            <input class="form-control" type="number" id="med-age" min="0" max="120" placeholder="e.g. 34" />
+            <div class="form-error" id="err-age">Age must be between 0 and 120.</div>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="med-gender">Gender <span class="req">*</span></label>
+            <select class="form-control" id="med-gender">
+              <option value="">— Select —</option>
+              <option>Male</option>
+              <option>Female</option>
+              <option>Other</option>
+              <option>Prefer not to say</option>
+            </select>
+            <div class="form-error" id="err-gender">Please select a gender.</div>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="med-symptoms">Describe your symptoms <span class="req">*</span> <span class="text-muted text-sm" id="sym-count">(0/500)</span></label>
+          <textarea class="form-control" id="med-symptoms" rows="3" maxlength="500"
+                    placeholder="e.g. Persistent headache and mild fever for 2 days..."
+                    oninput="updateCount('med-symptoms','sym-count',500)"></textarea>
+          <div class="form-error" id="err-symptoms">Please describe your symptoms or select at least one below.</div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Common Symptoms (select all that apply)</label>
+          <div class="checkbox-grid">
+            <label class="checkbox-item"><input type="checkbox" value="Fever" /> Fever</label>
+            <label class="checkbox-item"><input type="checkbox" value="Headache" /> Headache</label>
+            <label class="checkbox-item"><input type="checkbox" value="Cough" /> Cough</label>
+            <label class="checkbox-item"><input type="checkbox" value="Sore Throat" /> Sore Throat</label>
+            <label class="checkbox-item"><input type="checkbox" value="Fatigue" /> Fatigue</label>
+            <label class="checkbox-item"><input type="checkbox" value="Nausea" /> Nausea</label>
+            <label class="checkbox-item"><input type="checkbox" value="Vomiting" /> Vomiting</label>
+            <label class="checkbox-item"><input type="checkbox" value="Diarrhoea" /> Diarrhoea</label>
+            <label class="checkbox-item"><input type="checkbox" value="Abdominal Pain" /> Abdominal Pain</label>
+            <label class="checkbox-item"><input type="checkbox" value="Chest Pain" /> Chest Pain</label>
+            <label class="checkbox-item"><input type="checkbox" value="Shortness of Breath" /> Shortness of Breath</label>
+            <label class="checkbox-item"><input type="checkbox" value="Dizziness" /> Dizziness</label>
+            <label class="checkbox-item"><input type="checkbox" value="Body Aches" /> Body Aches</label>
+            <label class="checkbox-item"><input type="checkbox" value="Rash" /> Rash</label>
+            <label class="checkbox-item"><input type="checkbox" value="Joint Pain" /> Joint Pain</label>
+            <label class="checkbox-item"><input type="checkbox" value="Back Pain" /> Back Pain</label>
+            <label class="checkbox-item"><input type="checkbox" value="Loss of Appetite" /> Loss of Appetite</label>
+            <label class="checkbox-item"><input type="checkbox" value="Eye Discharge" /> Eye Discharge</label>
+            <label class="checkbox-item"><input type="checkbox" value="Ear Pain" /> Ear Pain</label>
+            <label class="checkbox-item"><input type="checkbox" value="Swollen Lymph Nodes" /> Swollen Lymph Nodes</label>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="med-allergies">Allergies <span class="text-muted text-sm" id="al-count">(0/300)</span></label>
+          <textarea class="form-control" id="med-allergies" rows="2" maxlength="300"
+                    placeholder="e.g. Penicillin, shellfish..."
+                    oninput="updateCount('med-allergies','al-count',300)"></textarea>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="med-meds">Current Medications <span class="text-muted text-sm" id="meds-count">(0/300)</span></label>
+          <textarea class="form-control" id="med-meds" rows="2" maxlength="300"
+                    placeholder="e.g. Metformin 500mg, Atorvastatin 20mg..."
+                    oninput="updateCount('med-meds','meds-count',300)"></textarea>
+        </div>
+
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:0 1rem;">
+          <div class="form-group">
+            <label class="form-label" for="em-name">Emergency Contact Name</label>
+            <input class="form-control" type="text" id="em-name" maxlength="100" placeholder="e.g. Kofi Asante" />
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="em-phone">Emergency Contact Phone</label>
+            <input class="form-control" type="tel" id="em-phone" maxlength="13" placeholder="+233XXXXXXXXX" />
+          </div>
+        </div>
+
+        <div class="flex justify-between mt-2">
+          <button class="btn btn-outline" onclick="goStep(1)">← Back</button>
+          <button class="btn btn-primary" onclick="submitMedical()">Continue →</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── STEP 3: Payment ── -->
+    <div id="step3" class="hidden">
+      <div class="card">
+        <div class="card-title">Payment</div>
+
+        <div class="payment-summary">
+          <p class="text-sm text-muted mb-2">Appointment fee</p>
+          <div class="payment-amount">GHS 50.00</div>
+          <p class="text-sm text-muted mt-1">
+            <strong id="pay-doctor"></strong> — <span id="pay-slot"></span>
+          </p>
+        </div>
+
+        <div id="alert-payment" class="alert alert-danger hidden"></div>
+
+        <p class="text-sm text-muted mb-2">
+          You will be redirected to Paystack's secure checkout. No card details are stored by this system.
+        </p>
+
+        <div class="flex justify-between mt-2">
+          <button class="btn btn-outline" onclick="goStep(2)">← Back</button>
+          <button class="btn btn-accent" onclick="initiatePayment()">💳 Pay with Paystack</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── STEP 4: Confirmed ── -->
+    <div id="step4" class="hidden">
+      <div class="card confirm-hero">
+        <div class="confirm-icon">✅</div>
+        <h2>Booking Confirmed!</h2>
+        <p class="mt-1">Your queue number is</p>
+        <div class="confirm-token" id="conf-token">—</div>
+        <div style="margin-top:1rem; font-size:.9rem; color:var(--color-muted); line-height:1.8;">
+          <div>👨‍⚕️ <strong id="conf-doctor"></strong></div>
+          <div>📅 <strong id="conf-time"></strong></div>
+          <div>📍 Hotel Clinic, Ground Floor</div>
+        </div>
+        <div class="alert alert-info mt-2">Please arrive 10 minutes early. An SMS confirmation has been sent to your phone.</div>
+        <a href="dashboard.html" class="btn btn-primary mt-2">Go to My Dashboard</a>
+      </div>
+    </div>
+
+  </div><!-- /.container -->
+
+  <script src="app.js"></script>
+  <script>
+    let selectedDoctorId = null, selectedSlotId = null;
+
+    /* ── Doctor selection ── */
+    function selectDoctor(el, id) {
+      document.querySelectorAll('.doctor-card').forEach(c => c.classList.remove('selected'));
+      el.classList.add('selected');
+      selectedDoctorId = id;
+      loadSlots(id, el.querySelector('.doctor-name').textContent);
+    }
+
+    /* ── Load slots ── */
+    function loadSlots(doctorId, doctorName) {
+      const section = document.getElementById('slot-section');
+      section.style.display = 'block';
+      document.getElementById('slot-doctor-name').textContent = `— ${doctorName}`;
+      const grid = document.getElementById('slot-grid');
+      const tabsEl = document.getElementById('slot-date-tabs');
+      grid.innerHTML = ''; tabsEl.innerHTML = '';
+
+      // Demo slots (replace with API call: GET /api/doctors/:id/slots)
+      const demos = [
+        { id: 1, date: 'Mon, 14 Jul', time: '09:00', available: true },
+        { id: 2, date: 'Mon, 14 Jul', time: '09:30', available: false },
+        { id: 3, date: 'Mon, 14 Jul', time: '10:00', available: true },
+        { id: 4, date: 'Tue, 15 Jul', time: '08:30', available: true },
+        { id: 5, date: 'Tue, 15 Jul', time: '11:00', available: true },
+      ];
+      const byDate = demos.reduce((a, s) => { (a[s.date] = a[s.date] || []).push(s); return a; }, {});
+      const dates = Object.keys(byDate);
+
+      dates.forEach((d, i) => {
+        const btn = document.createElement('button');
+        btn.className = 'slot-btn' + (i === 0 ? ' selected' : '');
+        btn.textContent = d;
+        btn.onclick = () => {
+          document.querySelectorAll('#slot-date-tabs .slot-btn').forEach(b => b.classList.remove('selected'));
+          btn.classList.add('selected');
+          renderSlots(byDate[d]);
+        };
+        tabsEl.appendChild(btn);
+      });
+      if (dates.length) renderSlots(byDate[dates[0]]);
+    }
+
+    function renderSlots(slots) {
+      const grid = document.getElementById('slot-grid');
+      grid.innerHTML = '';
+      slots.forEach(s => {
+        const btn = document.createElement('button');
+        btn.className = 'slot-btn' + (s.available ? '' : ' disabled');
+        btn.textContent = s.time;
+        if (!s.available) { btn.disabled = true; btn.title = 'Slot unavailable'; }
+        else btn.onclick = () => {
+          document.querySelectorAll('#slot-grid .slot-btn').forEach(b => b.classList.remove('selected'));
+          btn.classList.add('selected');
+          selectedSlotId = s.id;
+          document.getElementById('btn-next-1').disabled = false;
+        };
+        grid.appendChild(btn);
+      });
+    }
+
+    /* ── Step navigation ── */
+    function goStep(n) {
+      [1,2,3,4].forEach(i => document.getElementById(`step${i}`).classList.add('hidden'));
+      document.getElementById(`step${n}`).classList.remove('hidden');
+      [1,2,3,4].forEach(i => {
+        const el = document.getElementById(`stp-${i}`);
+        el.classList.remove('active','done');
+        if (i < n) el.classList.add('done');
+        if (i === n) el.classList.add('active');
+      });
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    /* ── Medical submit ── */
+    function submitMedical() {
+      let ok = true;
+      const age    = +document.getElementById('med-age').value;
+      const gender = document.getElementById('med-gender').value;
+      const syms   = document.getElementById('med-symptoms').value.trim();
+      const checks = [...document.querySelectorAll('.checkbox-item input:checked')];
+
+      if (isNaN(age) || age < 0 || age > 120) { show('err-age', true);     ok = false; } else show('err-age', false);
+      if (!gender)                             { show('err-gender', true);  ok = false; } else show('err-gender', false);
+      if (!syms && !checks.length)             { show('err-symptoms', true); ok = false; } else show('err-symptoms', false);
+      if (!ok) return;
+      // TODO: PATCH /api/bookings/:id/medical  { age, gender, symptoms, checklist, allergies, meds, emergencyContact }
+      document.getElementById('pay-doctor').textContent = document.querySelector('.doctor-card.selected .doctor-name')?.textContent || '';
+      document.getElementById('pay-slot').textContent   = document.querySelector('#slot-grid .slot-btn.selected')?.textContent + ' — ' + (document.querySelector('#slot-date-tabs .slot-btn.selected')?.textContent || '');
+      goStep(3);
+    }
+
+    function show(id, v) { document.getElementById(id).classList.toggle('visible', v); }
+
+    /* ── Payment ── */
+    function initiatePayment() {
+      // TODO: POST /api/payments/initiate → Paystack URL
+      // Simulate success
+      document.getElementById('conf-token').textContent = '#7';
+      document.getElementById('conf-doctor').textContent = document.querySelector('.doctor-card.selected .doctor-name')?.textContent || '';
+      document.getElementById('conf-time').textContent   = document.querySelector('#slot-date-tabs .slot-btn.selected')?.textContent + ' ' + (document.querySelector('#slot-grid .slot-btn.selected')?.textContent || '');
+      goStep(4);
+    }
+
+    /* ── Character counter ── */
+    function updateCount(inputId, countId, max) {
+      const len = document.getElementById(inputId).value.length;
+      document.getElementById(countId).textContent = `(${len}/${max})`;
+    }
+
+    function logout() { window.location.href = 'index.html'; }
+
+    /* ── Offline detection ── */
+    window.addEventListener('offline', () => document.getElementById('offline-banner').classList.add('show'));
+    window.addEventListener('online',  () => document.getElementById('offline-banner').classList.remove('show'));
+  </script>
+</body>
+</html>

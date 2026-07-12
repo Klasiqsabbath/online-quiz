@@ -1,0 +1,169 @@
+// This is your Prisma schema file.
+// Learn more: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ============================================================
+// PATIENTS
+// ============================================================
+model Patient {
+  id             String    @id @default(uuid()) @db.Uuid
+  fullName       String    @map("full_name") @db.VarChar(100)
+  phoneNumber    String    @unique @map("phone_number") @db.VarChar(20)
+  nhisNumberEnc  String    @map("nhis_number_enc") @db.Text
+  role           String    @default("patient") @db.VarChar(20)
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz
+
+  bookings       Booking[]
+
+  @@map("patients")
+}
+
+// ============================================================
+// ADMINS
+// ============================================================
+model Admin {
+  id               String    @id @default(uuid()) @db.Uuid
+  email            String    @unique @db.VarChar(255)
+  passwordHash     String    @map("password_hash") @db.VarChar(255)
+  totpSecretEnc    String    @map("totp_secret_enc") @db.VarChar(500)
+  role             String    @default("clinic_staff") @db.VarChar(30)
+  failedLoginCount Int       @default(0) @map("failed_login_count")
+  lockedUntil      DateTime? @map("locked_until") @db.Timestamptz
+  createdAt        DateTime  @default(now()) @map("created_at") @db.Timestamptz
+
+  @@map("admins")
+}
+
+// ============================================================
+// DOCTORS
+// ============================================================
+model Doctor {
+  id                String   @id @default(uuid()) @db.Uuid
+  name              String   @db.VarChar(100)
+  specialisation    String   @db.VarChar(100)
+  status            String   @default("active") @db.VarChar(20)
+  profilePictureUrl String?  @map("profile_picture_url") @db.Text
+  bio               String?  @db.VarChar(200)
+  createdAt         DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  slots    Slot[]
+  bookings Booking[]
+
+  @@map("doctors")
+}
+
+// ============================================================
+// SLOTS
+// ============================================================
+model Slot {
+  id             String    @id @default(uuid()) @db.Uuid
+  doctorId       String    @map("doctor_id") @db.Uuid
+  slotDate       DateTime  @map("slot_date") @db.Date
+  slotTime       String    @map("slot_time") @db.VarChar(5)  // "HH:mm"
+  maxCapacity    Int       @default(1) @map("max_capacity")
+  confirmedCount Int       @default(0) @map("confirmed_count")
+  holdStatus     String    @default("available") @map("hold_status") @db.VarChar(20)
+  heldByBooking  String?   @map("held_by_booking") @db.Uuid
+  holdExpiresAt  DateTime? @map("hold_expires_at") @db.Timestamptz
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz
+
+  doctor   Doctor    @relation(fields: [doctorId], references: [id])
+  bookings Booking[]
+
+  @@map("slots")
+}
+
+// ============================================================
+// BOOKINGS
+// ============================================================
+model Booking {
+  id                String    @id @default(uuid()) @db.Uuid
+  patientId         String    @map("patient_id") @db.Uuid
+  slotId            String    @map("slot_id") @db.Uuid
+  doctorId          String    @map("doctor_id") @db.Uuid
+  queueToken        String?   @map("queue_token") @db.VarChar(20)
+  paymentStatus     String    @default("pending") @map("payment_status") @db.VarChar(30)
+  appointmentStatus String    @default("waiting") @map("appointment_status") @db.VarChar(30)
+  paystackRef       String?   @map("paystack_ref") @db.VarChar(100)
+  amountGhs         Decimal?  @map("amount_ghs") @db.Decimal(10, 2)
+  paymentChannel    String?   @map("payment_channel") @db.VarChar(30)  // mobile_money | bank | card
+  paidAt            DateTime? @map("paid_at") @db.Timestamptz
+  confirmedAt       DateTime? @map("confirmed_at") @db.Timestamptz
+  smsStatus         String    @default("pending") @map("sms_status") @db.VarChar(20)
+  createdAt         DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt         DateTime  @updatedAt @map("updated_at") @db.Timestamptz
+
+  patient     Patient      @relation(fields: [patientId], references: [id])
+  slot        Slot         @relation(fields: [slotId], references: [id])
+  doctor      Doctor       @relation(fields: [doctorId], references: [id])
+  medicalInfo MedicalInfo?
+  smsLogs     SmsLog[]
+
+  @@map("bookings")
+}
+
+// ============================================================
+// MEDICAL_INFO  (PHI — all sensitive fields encrypted)
+// ============================================================
+model MedicalInfo {
+  id                  String   @id @default(uuid()) @db.Uuid
+  bookingId           String   @unique @map("booking_id") @db.Uuid
+  age                 Int
+  gender              String   @db.VarChar(20)
+  symptomsEnc         String   @map("symptoms_enc") @db.Text
+  symptomChecklist    Json     @default("[]") @map("symptom_checklist") @db.JsonB
+  allergiesEnc        String   @map("allergies_enc") @db.Text
+  medicationsEnc      String   @map("medications_enc") @db.Text
+  emergencyNameEnc    String   @map("emergency_name_enc") @db.Text
+  emergencyPhoneEnc   String   @map("emergency_phone_enc") @db.Text
+  doctorNotesEnc      String?  @map("doctor_notes_enc") @db.Text
+  createdAt           DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt           DateTime @updatedAt @map("updated_at") @db.Timestamptz
+
+  booking Booking @relation(fields: [bookingId], references: [id])
+
+  @@map("medical_info")
+}
+
+// ============================================================
+// AUDIT_LOGS  (append-only — protected by DB trigger)
+// ============================================================
+model AuditLog {
+  id           String   @id @default(uuid()) @db.Uuid
+  actionType   String   @map("action_type") @db.VarChar(100)
+  actorId      String?  @map("actor_id") @db.Uuid
+  actorRole    String   @map("actor_role") @db.VarChar(30)
+  resourceType String   @map("resource_type") @db.VarChar(50)
+  resourceId   String?  @map("resource_id") @db.VarChar(100)
+  ipAddress    String?  @map("ip_address") @db.VarChar(45)  // supports IPv6
+  metadata     Json     @default("{}") @db.JsonB
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  @@map("audit_logs")
+}
+
+// ============================================================
+// SMS_LOGS
+// ============================================================
+model SmsLog {
+  id              String    @id @default(uuid()) @db.Uuid
+  bookingId       String    @map("booking_id") @db.Uuid
+  provider        String    @db.VarChar(20)          // hubtel | twilio
+  externalId      String?   @map("external_id") @db.VarChar(255)
+  status          String    @db.VarChar(20)           // sent | failed | pending
+  attemptCount    Int       @default(1) @map("attempt_count")
+  lastAttemptedAt DateTime? @map("last_attempted_at") @db.Timestamptz
+  createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz
+
+  booking Booking @relation(fields: [bookingId], references: [id])
+
+  @@map("sms_logs")
+}

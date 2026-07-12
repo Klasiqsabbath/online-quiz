@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>My Dashboard — Hotel Clinic</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+
+  <div class="offline-banner" id="offline-banner">
+    ⚠️ You are offline. Showing cached queue data.
+  </div>
+
+  <nav class="navbar" aria-label="Main navigation">
+    <div class="brand">🏥 Hotel Clinic</div>
+    <nav>
+      <a href="booking.html">Book Appointment</a>
+      <button class="btn-nav" onclick="logout()">Sign Out</button>
+    </nav>
+  </nav>
+
+  <div class="container" style="padding-top:1.5rem; padding-bottom:2rem; max-width:860px;">
+
+    <div class="flex justify-between items-center mb-2">
+      <h1>Welcome, Ama 👋</h1>
+      <a href="booking.html" class="btn btn-primary btn-sm">+ New Booking</a>
+    </div>
+
+    <!-- ── Active queue card ── -->
+    <div id="queue-section">
+      <!-- Active booking today -->
+      <div class="queue-hero" id="queue-card">
+        <div class="queue-label">Your Queue Position</div>
+        <div class="queue-number" id="queue-pos">#7</div>
+        <div class="queue-wait" id="queue-wait">⏱ Estimated wait: ~30 min</div>
+        <div style="margin-top:.75rem; font-size:.9rem; opacity:.88;">
+          Dr. Daniel Mensah &bull; Today, 10:00 AM &bull; Hotel Clinic
+        </div>
+        <div style="margin-top:.6rem;">
+          <span class="status-badge badge-waiting">Waiting</span>
+        </div>
+      </div>
+
+      <!-- No booking today state (hidden by default) -->
+      <div class="card text-center hidden" id="no-booking-card" style="padding:2rem;">
+        <div style="font-size:2.5rem; margin-bottom:.75rem;">📅</div>
+        <h3>No active booking for today</h3>
+        <p class="mt-1">You don't have an appointment scheduled for today.</p>
+        <a href="booking.html" class="btn btn-primary mt-2">Book an Appointment</a>
+      </div>
+    </div>
+
+    <!-- ── Booking History ── -->
+    <div class="card mt-3">
+      <div class="flex justify-between items-center mb-2">
+        <div class="card-title" style="margin-bottom:0;">Booking History</div>
+      </div>
+
+      <!-- Empty state (toggle as needed) -->
+      <div class="hidden" id="no-history">
+        <p class="text-muted text-sm">No booking history available.</p>
+      </div>
+
+      <div class="table-wrapper">
+        <table aria-label="Booking history">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Date</th>
+              <th>Doctor</th>
+              <th>Queue</th>
+              <th>Payment</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody id="history-tbody">
+            <tr>
+              <td>1</td>
+              <td>14 Jul 2025</td>
+              <td>Dr. Daniel Mensah</td>
+              <td>#7</td>
+              <td><span class="status-badge badge-confirmed">Paid</span></td>
+              <td><span class="status-badge badge-waiting">Waiting</span></td>
+            </tr>
+            <tr>
+              <td>2</td>
+              <td>2 Jun 2025</td>
+              <td>Dr. Esi Asante</td>
+              <td>#3</td>
+              <td><span class="status-badge badge-confirmed">Paid</span></td>
+              <td><span class="status-badge badge-completed">Completed</span></td>
+            </tr>
+            <tr>
+              <td>3</td>
+              <td>18 Apr 2025</td>
+              <td>Dr. Kwame Ofori</td>
+              <td>#11</td>
+              <td><span class="status-badge badge-confirmed">Paid</span></td>
+              <td><span class="status-badge badge-no-show">No-show</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Pagination -->
+      <div class="pagination" aria-label="Page navigation">
+        <button class="page-btn" aria-label="Previous page">‹</button>
+        <button class="page-btn active" aria-current="page">1</button>
+        <button class="page-btn">2</button>
+        <button class="page-btn" aria-label="Next page">›</button>
+      </div>
+    </div>
+
+  </div><!-- /.container -->
+
+  <script src="app.js"></script>
+  <script>
+    function logout() { window.location.href = 'index.html'; }
+
+    /* ── Offline banner ── */
+    window.addEventListener('offline', () => document.getElementById('offline-banner').classList.add('show'));
+    window.addEventListener('online',  () => document.getElementById('offline-banner').classList.remove('show'));
+
+    /* ── Real-time queue polling (every 30s) ── */
+    function pollQueue() {
+      // TODO: GET /api/queue/my  → { position, waitMinutes, status }
+      // Update #queue-pos and #queue-wait with the response
+    }
+    setInterval(pollQueue, 30000);
+    pollQueue();
+  </script>
+</body>
+</html>
